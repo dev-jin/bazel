@@ -30,3 +30,18 @@ java_test(
         "//third_party/java/zstd_jni",
     ],
 )
+
+java_test(
+    name = "ExecLogDifferTest",
+    size = "small",
+    srcs = ["ExecLogDifferTest.java"],
+    test_class = "com.google.devtools.build.execlog.ExecLogDifferTest",
+    deps = [
+        "//src/main/protobuf:spawn_java_proto",
+        "//src/tools/execlog/src/main/java/com/google/devtools/build/execlog:differ",
+        "//third_party/google/protobuf:duration_java_proto",
+        "//third_party/java/junit",
+        "//third_party/java/truth",
+        "//third_party/java/zstd_jni",
+    ],
+)

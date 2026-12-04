@@ -43,3 +43,21 @@ java_library(
         "//third_party/java/guava:collect",
     ],
 )
+
+java_library(
+    name = "differ",
+    srcs = [
+        "CompactExecLog.java",
+        "DifferOptions.java",
+        "ExecLogDiffer.java",
+    ],
+    deps = [
+        "//src/main/java/com/google/devtools/common/options",
+        "//src/main/protobuf:spawn_java_proto",
+        "//third_party/google/protobuf:duration_java_proto",
+        "//third_party/java/guava:collect",
+        "//third_party/java/guava:hash",
+        "//third_party/java/jsr305_annotations",
+        "//third_party/java/zstd_jni",
+    ],
+)

@@ -47,6 +47,65 @@ Note that this reordering makes it easier to see differences using text-based
 diffing tools, but may break the logical sequence of actions in
 `/tmp/exec2.log.txt`.
 
+# Execution Log Differ
+
+This tool compares two execution logs of the same build and reports why spawns
+in the second log differ from their counterparts in the first, for example to
+find out why the second build didn't get the cache hits that were expected. Only
+the `compact` format is supported.
+
+A single difference, such as a changed environment variable or source file,
+usually shows up in many spawns: the spawns it affects produce different outputs,
+which are in turn inputs to other spawns. Instead of listing every difference,
+the differ only reports those that aren't explained by another spawn, along with
+the number of spawns each of them affects:
+
+        bazel build src/tools/execlog:differ
+        bazel-bin/src/tools/execlog/differ --log_path=/tmp/exec1.log \
+                                           --log_path=/tmp/exec2.log
+
+This prints a report of the following form:
+
+        Spawns: 1250 before, 1250 after
+        Matched: 1004 identical, 246 different
+        Unmatched: 0 only before, 0 only after
+
+        Causes, by the number of matched spawns that differ because of them:
+
+        1. environment: PATH: "/usr/bin:/bin" -> "/usr/local/bin:/usr/bin:/bin"
+           231 spawns taking 12m41s, first: CppCompile bazel-out/k8-fastbuild/bin/base/_objs/log/log.o [//base:log]
+
+        2. nondeterministic spawn: Genrule bazel-out/k8-fastbuild/bin/tools/stamp.h [//tools:stamp]
+           15 spawns taking 48.120s, first: Genrule bazel-out/k8-fastbuild/bin/tools/stamp.h [//tools:stamp]
+
+The time is the total time the affected spawns took in the second build. A spawn
+is counted for every cause that affects it.
+
+The following kinds of causes are reported:
+
+*   `arguments`, `environment`, `platform`, `timeout`: the command line,
+    environment variables, execution platform properties or timeout of a spawn
+    differ.
+*   `inputs`: paths were added to or removed from the inputs of a spawn.
+*   `file`: the contents of a file differ and no spawn in the log produces the
+    file. This is either a source file, the output of an action that doesn't
+    run a spawn (such as a file write), or the output of an action that hit the
+    persistent action cache and thus isn't part of the log. Run `bazel clean`
+    before both builds to avoid the latter.
+*   `nondeterministic spawn`: a spawn with the same command line and inputs
+    produced different outputs.
+*   `unmatched spawns`: the contents of a file differ and the spawn producing it
+    only exists in one of the logs.
+*   `unknown`: the action digest of a spawn differs, but nothing that the differ
+    compares does.
+
+Spawns are matched if they have the same mnemonic and first output. Logs of
+builds that use different output directories, for example because they ran on
+different platforms, therefore have no spawns in common.
+
+Use `--max_causes` to change how many causes are printed (the default is 20) and
+`--output_path` to write the report to a file.
+
 # Execution Log Converter
 
 This tool is used to convert between Bazel execution log formats.
